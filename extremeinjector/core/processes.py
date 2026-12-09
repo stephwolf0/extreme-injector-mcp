@@ -149,6 +149,6 @@ def _safe_exe(proc: psutil.Process) -> "str | None":
 
 def _safe_session(proc: psutil.Process) -> "int | None":
     try:
-        return proc.session_id
+        return proc.session_id()
     except (psutil.NoSuchProcess, psutil.AccessDenied):
         return None

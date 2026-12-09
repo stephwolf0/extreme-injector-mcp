@@ -367,8 +367,10 @@ def validate_for_injection(path: "str | Path", expected_bitness: "int | None" = 
 
     if image.subsystem != 2:
         notes.append(f"subsystem is {SUBSYSTEM_NAMES.get(image.subsystem, image.subsystem)}, not GUI")
-    if image.directory_export[0] == 0:
-        problems.append("image has no export directory (cannot resolve an entry point)")
+    if image.entry_point_rva == 0 and image.directory_export[0] == 0:
+        problems.append("image has neither an entry point nor an export directory")
+    elif image.directory_export[0] == 0:
+        notes.append("no export directory: loading depends on the entry point alone")
     if len(image.sections) == 0:
         problems.append("image has no sections")
     if image.size_of_image == 0:

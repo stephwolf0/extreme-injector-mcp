@@ -498,7 +498,21 @@ def preview_state() -> dict[str, Any]:
 
 
 def main() -> None:
-    mcp.run()
+    """Run the stdio transport and leave with a clean status.
+
+    The client owns the pipe: once it closes, interpreter teardown can raise on
+    the dead stream, so the process exits directly instead of unwinding.
+    """
+    import logging
+    import os
+
+    logging.getLogger("mcp").setLevel(logging.WARNING)
+    try:
+        mcp.run(transport="stdio")
+    except (BrokenPipeError, ConnectionResetError, EOFError, KeyboardInterrupt):
+        pass
+    finally:
+        os._exit(0)
 
 
 if __name__ == "__main__":  # pragma: no cover

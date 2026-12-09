@@ -6,7 +6,9 @@ list, the five injection methods, the injection and post-inject options, the
 thirteen scrambling transforms, the theme, and the `settings.xml` it reads at
 startup.
 
-![Extreme Injector v3 main window](assets/preview.png)
+<p align="center">
+  <img src="assets/preview.png" alt="Extreme Injector v3 main window" width="400" />
+</p>
 
 Five injection methods are implemented directly against the Win32/NT API, so the
 injector does not have to be running and no GUI automation is involved.

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "extremeinjector"
+version = "1.0.0"
+description = "Command-line and MCP control for Extreme Injector v3.7.3"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["dll-injection", "pe", "process", "windows", "automation"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "click>=8.1",
+    "psutil>=5.9",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+extremeinjector = "extremeinjector.cli:main"
+extremeinjector-mcp = "extremeinjector.mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["extremeinjector*"]
+
+[tool.pytest.ini_options]
+testpaths = ["extremeinjector/tests"]

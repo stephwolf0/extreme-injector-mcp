@@ -912,6 +912,24 @@ def _win32_module_base(pid: int, target_name: str) -> int:
 
     kernel32.OpenProcess.restype = wintypes.HANDLE
     kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+
+    # HMODULE is 64-bit on x64: without explicit argtypes ctypes reads a Python
+    # int as C int and raises OverflowError on the first module address.
+    psapi.EnumProcessModulesEx.argtypes = (
+        wintypes.HANDLE,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        wintypes.DWORD,
+    )
+    psapi.EnumProcessModulesEx.restype = wintypes.BOOL
+    psapi.GetModuleBaseNameW.argtypes = (
+        wintypes.HANDLE,
+        wintypes.HMODULE,
+        wintypes.LPWSTR,
+        wintypes.DWORD,
+    )
+    psapi.GetModuleBaseNameW.restype = wintypes.DWORD
     handle = kernel32.OpenProcess(
         PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, False, pid
     )

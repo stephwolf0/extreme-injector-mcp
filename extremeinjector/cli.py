@@ -32,7 +32,7 @@ from .core.session import SessionError, SessionStore
 from .core.settings_xml import SettingsXmlError, discover_root_tag, read_settings, write_settings
 from .utils.repl_skin import Skin
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 SKIN = Skin(name="extremeinjector", version=VERSION)
 
 

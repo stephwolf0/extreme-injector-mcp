@@ -875,16 +875,72 @@ def _remote_export(module: str, symbol: str) -> int:
 
 
 def _module_base(process: RemoteProcess, path: str) -> int:
+    """Remote load address of `path`, or 0 when it is not loaded.
+
+    psutil's grouped memory maps carry no per-region base address on every
+    build, so the authoritative answer comes from the loader itself and
+    psutil is only consulted as a fallback.
+    """
     target = Path(path).name.lower()
+    base = _win32_module_base(process.pid, target)
+    if base:
+        return base
+
     import psutil
 
     try:
-        for module in psutil.Process(process.pid).memory_maps(grouped=True):
+        for module in psutil.Process(process.pid).memory_maps(grouped=False):
             for candidate in module.path.split(";"):
                 if Path(candidate.strip()).name.lower() == target:
-                    return module.addr
+                    return int(getattr(module, "addr", 0) or 0)
     except (psutil.NoSuchProcess, psutil.AccessDenied):
         return 0
+    return 0
+
+
+def _win32_module_base(pid: int, target_name: str) -> int:
+    import ctypes
+    from ctypes import wintypes
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    PROCESS_VM_READ = 0x0010
+    LIST_MODULES_ALL = 0x03
+    MAX_MODULES = 4096
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    handle = kernel32.OpenProcess(
+        PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, False, pid
+    )
+    if not handle:
+        return 0
+    try:
+        module_type = wintypes.HMODULE * MAX_MODULES
+        modules = module_type()
+        needed = wintypes.DWORD()
+        if not psapi.EnumProcessModulesEx(
+            handle,
+            ctypes.byref(modules),
+            ctypes.sizeof(modules),
+            ctypes.byref(needed),
+            LIST_MODULES_ALL,
+        ):
+            return 0
+        count = min(needed.value // ctypes.sizeof(wintypes.HMODULE), MAX_MODULES)
+        for index in range(count):
+            hmodule = modules[index]
+            if not hmodule:
+                continue
+            name = ctypes.create_unicode_buffer(1024)
+            if not psapi.GetModuleBaseNameW(handle, hmodule, name, 1024):
+                continue
+            if name.value.lower() == target_name:
+                return int(hmodule)
+    finally:
+        kernel32.CloseHandle(handle)
     return 0
 
 

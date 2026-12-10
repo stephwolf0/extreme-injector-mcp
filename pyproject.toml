@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "extremeinjector"
-version = "1.0.3"
+version = "1.0.4"
 description = "Command-line and MCP control for Extreme Injector v3.7.3"
 readme = "README.md"
 requires-python = ">=3.10"

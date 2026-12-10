@@ -1,4 +1,4 @@
-"""Command-line interface for Extreme Injector v3.
+﻿"""Command-line interface for Extreme Injector v3.
 
 One-shot subcommands for agents, a stateful REPL for humans, `--json` on every
 path. Mutations auto-save the session; `--dry-run` reports without touching it.
@@ -32,7 +32,7 @@ from .core.session import SessionError, SessionStore
 from .core.settings_xml import SettingsXmlError, discover_root_tag, read_settings, write_settings
 from .utils.repl_skin import Skin
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 SKIN = Skin(name="extremeinjector", version=VERSION)
 
 
@@ -725,7 +725,7 @@ def inject_plan(pid: "int | None", process_name: "str | None") -> None:
 
 @cli.group()
 def scramble() -> None:
-    """DLL scrambling — the app's 13 PE transforms."""
+    """DLL scrambling â€” the app's 13 PE transforms."""
 
 
 @scramble.command("explain")

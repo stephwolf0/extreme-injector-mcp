@@ -116,7 +116,7 @@ def resolve_target(name: "str | None" = None, pid: "int | None" = None) -> list[
                     name=info.name,
                     exe=info.exe,
                     bitness=bitness_of(info.pid),
-                    session_id=info.session_id,
+                    session_id=_win32_session(info.pid),
                 )
             )
         elif wanted in target:
@@ -148,7 +148,28 @@ def _safe_exe(proc: psutil.Process) -> "str | None":
 
 
 def _safe_session(proc: psutil.Process) -> "int | None":
+    """Session id for a live process.
+
+    psutil dropped `Process.session_id` on some builds, so the probe is
+    capability-tested and falls back to the documented Win32 call.
+    """
     try:
-        return proc.session_id()
+        probe = getattr(proc, "session_id", None)
+        if callable(probe):
+            return probe()
+        if probe is not None:
+            return int(probe)
+        return _win32_session(proc.pid)
     except (psutil.NoSuchProcess, psutil.AccessDenied):
         return None
+
+
+def _win32_session(pid: int) -> "int | None":
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    session = wintypes.DWORD()
+    if kernel32.ProcessIdToSessionId(wintypes.DWORD(pid), ctypes.byref(session)):
+        return int(session.value)
+    return None

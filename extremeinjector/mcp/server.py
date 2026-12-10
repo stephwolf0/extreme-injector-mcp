@@ -56,7 +56,13 @@ def store() -> SessionStore:
 
 
 def tool(fn):
-    """Wrap a tool body so exceptions become structured JSON errors."""
+    """Wrap a tool body so exceptions become structured JSON errors.
+
+    The transport is shared with every other call in the session, so a tool
+    body that raises must not be allowed to end the process: an AttributeError
+    or OverflowError from a ctypes path used to exit the server with code 1
+    and take the whole namespace with it.
+    """
 
     @functools.wraps(fn)
     def wrapper(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -66,6 +72,12 @@ def tool(fn):
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         except OSError as exc:
             return {"ok": False, "error": f"OSError: {exc}"}
+        except Exception as exc:  # noqa: BLE001 - a tool fault must not kill stdio
+            return {
+                "ok": False,
+                "error": f"{type(exc).__name__}: {exc}",
+                "crash": True,
+            }
 
     return mcp.tool()(wrapper)
 

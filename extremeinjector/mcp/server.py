@@ -23,7 +23,12 @@ from ..core.models import (
     NAMED_COLORS,
     ScrambleOptions,
 )
-from ..core.processes import bitness_of, list_processes as _list_processes, module_list, resolve_target
+from ..core.processes import (
+    bitness_of,
+    list_processes as _list_processes,
+    module_list_status,
+    resolve_target,
+)
 from ..core.session import SessionError, SessionStore
 from ..core.settings_xml import SettingsXmlError, discover_root_tag, read_settings, write_settings
 
@@ -98,9 +103,15 @@ def process_info(pid: int) -> dict[str, Any]:
 
 @tool
 def process_modules(pid: int) -> dict[str, Any]:
-    """Modules currently loaded in a process."""
-    rows = module_list(pid)
-    return {"ok": True, "pid": pid, "count": len(rows), "modules": rows}
+    """Modules loaded in a process, with an explicit reason when unreadable."""
+    report = module_list_status(pid)
+    return {
+        "ok": report["ok"],
+        "pid": pid,
+        "count": len(report["modules"]),
+        "modules": report["modules"],
+        "error": report["error"],
+    }
 @tool
 def get_session() -> dict[str, Any]:
     """Full session state plus persistence paths."""

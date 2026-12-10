@@ -1,4 +1,4 @@
-﻿"""Command-line interface for Extreme Injector v3.
+"""Command-line interface for Extreme Injector v3.
 
 One-shot subcommands for agents, a stateful REPL for humans, `--json` on every
 path. Mutations auto-save the session; `--dry-run` reports without touching it.
@@ -32,7 +32,7 @@ from .core.session import SessionError, SessionStore
 from .core.settings_xml import SettingsXmlError, discover_root_tag, read_settings, write_settings
 from .utils.repl_skin import Skin
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 SKIN = Skin(name="extremeinjector", version=VERSION)
 
 

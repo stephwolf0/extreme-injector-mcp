@@ -125,19 +125,39 @@ def resolve_target(name: "str | None" = None, pid: "int | None" = None) -> list[
 
 
 def module_list(pid: int) -> list[dict]:
+    return module_list_status(pid)["modules"]
+
+
+def module_list_status(pid: int) -> dict:
+    """Module list plus the reason when the target cannot be read.
+
+    psutil answers an unreadable process and a process with no modules the same
+    way, so the caller gets an explicit error instead of a silent empty list.
+    """
     try:
         proc = psutil.Process(pid)
-        modules = []
-        for module in proc.memory_maps(grouped=False):
-            modules.append(
-                {
-                    "path": module.path,
-                    "rss": getattr(module, "rss", 0),
-                }
-            )
-        return modules
-    except (psutil.NoSuchProcess, psutil.AccessDenied, NotImplementedError):
-        return []
+    except psutil.NoSuchProcess:
+        return {"ok": False, "modules": [], "error": "process not found"}
+    except psutil.AccessDenied:
+        return {"ok": False, "modules": [], "error": "access denied opening the process"}
+
+    try:
+        rows = [
+            {"path": module.path, "rss": getattr(module, "rss", 0)}
+            for module in proc.memory_maps(grouped=False)
+        ]
+    except psutil.AccessDenied:
+        return {
+            "ok": False,
+            "modules": [],
+            "error": "access denied reading the module list (target runs elevated)",
+        }
+    except (psutil.NoSuchProcess, NotImplementedError):
+        return {"ok": False, "modules": [], "error": "module enumeration unavailable"}
+
+    if not rows:
+        return {"ok": False, "modules": [], "error": "no modules reported"}
+    return {"ok": True, "modules": rows, "error": None}
 
 
 def _safe_exe(proc: psutil.Process) -> "str | None":
